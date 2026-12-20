@@ -1,0 +1,4 @@
+interface:
+  display_name: "GlassDesign"
+  short_description: "用真实 GlassDesign 控件改造界面，核对平台接口、主题联动和保存结果"
+  default_prompt: "使用 $glass-design 检查当前项目的设置页，用真实控件完成迁移并验证主题切换、数值联动和重开读回。"

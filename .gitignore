@@ -1,0 +1,10 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.zip
+*.app/
+.build/
+.swiftpm/
+target/
+.env
+.env.*
