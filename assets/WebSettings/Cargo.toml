@@ -1,0 +1,18 @@
+[package]
+name = "glass-settings"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+glass-design = { path = "../GlassDesign/控件", default-features = false }
+leptos = { version = "0.8", features = ["csr"] }
+wasm-bindgen = "=0.2.130"
+js-sys = "0.3"
+web-sys = { version = "0.3", features = ["HtmlElement"] }
+send_wrapper = "0.6"

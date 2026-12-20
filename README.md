@@ -1,6 +1,6 @@
 # GlassDesign Skill
 
-**GOLclouds** · v2.1.0 · [上游控件库 Genlue/GlassDesign](https://github.com/Genlue/GlassDesign) · [Skill 使用说明](SKILL.md)
+**GOLclouds** · v2.2.0 · [上游控件库 Genlue/GlassDesign](https://github.com/Genlue/GlassDesign) · [Skill 使用说明](SKILL.md)
 
 让 Codex 根据项目实际使用的 GlassDesign 版本，把设置页里的按钮、开关、滑块和数值框接到真实业务状态。适用于 macOS SwiftUI、Android Compose、Leptos 和由 JavaScript 管理页面的 WebView2 或浏览器宿主。
 
@@ -44,6 +44,12 @@ python3 scripts/glass.py kind segmented
 ~~~
 
 例如，0.15.0 的 Leptos 提供 Slider，但 JS 挂载接口未实现 slider。用 kind 查看全部可挂载项，用 read 按行核实签名。check 在没有缓存时仅检查 Skill 文件。
+
+## 接入控件并验证
+
+- **Leptos 依赖**　用 `extract 目标目录 --controls` 同时提取控件和 glass-core。用 `check --root 目标目录` 核对目录与版本，再在应用中编译。
+- **JS 开关与滑块**　用 `extract 目标目录 --web-example` 创建独立示例。它调用真实 Leptos 控件，支持按面板尺寸生成折射，无需修改上游。原库的 mount_widget 接口保持不变。
+- **回归测试**　[完整命令与判断标准](references/examples.md)包含浏览器交互、明暗主题截图、降级行为、SwiftUI 像素检查和耗时测量。
 
 ## 运行 macOS 示例
 

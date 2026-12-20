@@ -9,6 +9,10 @@ let package = Package(
         .executableTarget(name: "GlassSettings", dependencies: [
             .product(name: "GlassDesign", package: "macos"),
             .product(name: "GlassCore", package: "macos")
+        ]),
+        .executableTarget(name: "GlassVisualCheck", dependencies: [
+            .product(name: "GlassDesign", package: "macos"),
+            .product(name: "GlassCore", package: "macos")
         ])
     ]
 )

@@ -27,7 +27,7 @@ Windows 目标上实测 WebView2 加载、首次打开、键盘与输入法、�
 
 ## JS 接口实查示例
 
-在 0.15.0 用 kind segmented 查询合约，对照 web/src/widget.rs 的 match kind 和 web/README.md 的 Controlled updates。该版 JS 可用 segmented 做主题二选一，未提供 switch 或 slider。完整 Leptos 里的 Slider 不能直接传给 mount_widget。split-grip 处理窗格宽度。可保留现有滑块并说明覆盖缺口，或在任务允许时扩展适配器、更新契约与 smoke.js 后重建。
+在 0.15.0 用 kind segmented 查询合约，对照 web/src/widget.rs 的 match kind 和 web/README.md 的 Controlled updates。该版 JS 可用 segmented 做主题二选一，未提供 switch 或 slider。完整 Leptos 里的 Slider 不能直接传给 mount_widget。split-grip 处理窗格宽度。可保留现有滑块并说明覆盖缺口，或使用 [Skill 的独立 WASM 示例](examples.md)挂载真实 Switch 和 Slider。
 
 ~~~js
 // 初始化 WASM 后调用。current 从宿主读取，commit 接收 "light" 或 "dark"。

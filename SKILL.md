@@ -6,7 +6,7 @@ description: 用 Genlue/GlassDesign 真实控件库搭建、迁移、调试或�
 # GlassDesign
 
 - **Skill 策划与制作**　GOLclouds
-- **Skill 版本**　2.1.0
+- **Skill 版本**　2.2.0
 - **原始控件库**　[Genlue/GlassDesign](https://github.com/Genlue/GlassDesign)
 - **原库版权署名**　Copyright (c) 2026 GlassDesign contributors
 
@@ -31,6 +31,14 @@ description: 用 Genlue/GlassDesign 真实控件库搭建、迁移、调试或�
 | Jetpack Compose | [Android](references/android.md) | android/glass-gallery/ 的 sections 与 glass-design/ 的 components |
 
 只读相关分支。纯原生窗口先查有没有网页宿主。目标不明且会改变实现时，问清谁负责绘制这一页。没有项目时可用已缓存的固定版说明能力，标明范围。缺指南时回到同版源码、示例和构建文件。缺项目源码时把项目结论留为待确认。
+
+## 遇到接入缺口
+
+按需读[独立接入与回归测试](references/examples.md)。已有项目先核实版本和入口，优先沿用已有实现。
+
+- 缺 glass-core 时核查控件目录的相对依赖。新项目可用 extract --controls，随后用 check --root 检查布局，再从项目入口编译。
+- JS 查不到 switch 或 slider 时，确认宿主能否加载额外的 WASM。允许时参照 extract --web-example，把回调接到业务保存，用 update 回填，卸载时 dispose。明确标注这是 Skill 示例接口。
+- 面板尺寸不匹配时先看固定滤镜。需要自适应时才接入动态折射，核对缩放、关闭效果和销毁。改视觉时按宿主跑浏览器或 SwiftUI 检查。
 
 ## 用脚本核实
 

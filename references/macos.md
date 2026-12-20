@@ -38,3 +38,5 @@ swift build --package-path macos --product GlassDesignGallery
 ## 数值框与滑块冲突时
 
 先看 macos/Sources/GlassDesign/Components/GlassInputs.swift 的 GlassNumberField、commitDraft 和 GlassSlider，再对照样例 GlassSettings.swift 的 intensity。0.15.0 在数字框聚焦时跳过外部值的草稿同步，失焦或提交时会量化并写回。复现用初值 100，点入数字框，滑到 155，再点击空白，核对框、滑块与预览。接着键入 65 并回车，重开读回。若要求保留未提交输入，先定义外部值与草稿冲突时谁优先。样例的 .id(intensity) 会重建输入框，不能保证保留焦点或光标。
+
+构建示例后可在 MacSettings 目录运行 `swift run GlassVisualCheck`，按[回归测试说明](examples.md)核对两种主题的滑块像素和离屏渲染耗时。

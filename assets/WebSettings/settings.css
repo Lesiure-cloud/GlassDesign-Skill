@@ -1,0 +1,10 @@
+/* Optional host-sized maps. Never override fixed tiers, local opt-outs or reduced effects. */
+@media not all and (prefers-reduced-transparency: reduce) {
+  :root:not([data-gd-effects="blur"], [data-gd-effects="solid"]) .c-glass-panel[data-gd-responsive]:not([data-glass], [data-gd-solid], [data-gd-solid] *) {
+    backdrop-filter: blur(calc(var(--glass-blur-base) * var(--glass-blur-k))) saturate(calc(var(--lg-vibrancy) * 100%)) var(--gd-refraction, );
+  }
+  :root:not([data-gd-effects="blur"], [data-gd-effects="solid"]) .c-capsule[data-gd-responsive]:not([data-glass], [data-gd-solid], [data-gd-solid] *)::before {
+    backdrop-filter: blur(calc(var(--m-popover-blur) * var(--glass-blur-k, 1))) saturate(calc(var(--lg-vibrancy) * 100%)) var(--gd-refraction, );
+  }
+}
+.c-switch:disabled { opacity: .45; pointer-events: none; }

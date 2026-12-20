@@ -39,6 +39,8 @@ ESSENTIAL = [
 ]
 
 def verify(data):
+    if not zipfile.is_zipfile(io.BytesIO(data)):
+        raise ValueError("GlassDesign 源码校验失败。运行 setup 重新获取固定版本。")
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         digest = hashlib.sha256()
         for name in sorted(n for n in z.namelist() if not n.endswith("/")):
@@ -77,16 +79,25 @@ def bundle():
     verify(data)
     return zipfile.ZipFile(io.BytesIO(data))
 
-def extract(dest, example):
+def controls_only(name):
+    # Preserve Cargo's ../crates/glass-core path and the two include_str! assets.
+    return name.startswith(("控件/src/", "控件/examples/", "crates/glass-core/src/")) or name in {
+        "控件/Cargo.toml", "控件/README.md", "控件/LICENSE", "crates/glass-core/Cargo.toml",
+        "控件/assets/glass-defs.svg", "控件/css/glass.css",
+    }
+
+def extract(dest, example, controls):
     if dest.exists() or dest.is_symlink():
         raise ValueError(f"目标已存在，请指定新目录：{dest}")
     with bundle() as z:
         dest.mkdir(parents=True, exist_ok=False)
         try:
             root = dest / "GlassDesign" if example else dest
-            z.extractall(root, members=[f for f in z.infolist() if not f.is_dir()])
+            z.extractall(root, members=[f for f in z.infolist() if not f.is_dir()
+                                        and (not controls or controls_only(f.filename))])
             if example:
-                shutil.copytree(ASSETS / "MacSettings", dest / "MacSettings")
+                shutil.copytree(ASSETS / example, dest / example,
+                                ignore=shutil.ignore_patterns("target", "dist", "node_modules", ".build", "__pycache__", ".DS_Store"))
             print(root.resolve())
         except Exception:
             shutil.rmtree(dest)
@@ -198,18 +209,47 @@ def kinds(tree, term=None):
     if not entries or entries.keys() != rows.keys():
         raise ValueError("无法核对 kind 表与分派代码，请直接查看 web/src/widget.rs 和 web/README.md。")
     if term is not None and term not in entries:
-        raise ValueError(f"未匹配 JS kind {term}。可用项：" + ", ".join(entries))
+        hint = " 可用 Skill 独立示例 --web-example 的 mountSetting。" if term in ("slider", "switch") else ""
+        raise ValueError(f"未匹配 JS kind {term}。可用项：" + ", ".join(entries) + hint)
     for name in ([term] if term else sorted(entries)):
         line, contract = rows[name]
         print(f"{path}:{entries[name]}  {doc}:{line}  {contract if term else name}")
 
-def check():
+def check_controls(root):
+    """Check the pinned Leptos path layout without evaluating the project's build scripts."""
+    for rel in ("控件/Cargo.toml", "控件/src/lib.rs", "控件/css/glass.css",
+                "控件/assets/glass-defs.svg", "crates/glass-core/Cargo.toml",
+                "crates/glass-core/src/lib.rs"):
+        if not (root / rel).is_file():
+            raise ValueError(f"缺少 {rel}。需同时保留 控件/ 和 crates/glass-core/ 的相对位置。")
+    for crate in ("控件", "crates/glass-core"):
+        manifest = read(root.resolve(), f"{crate}/Cargo.toml")
+        version = re.search(r'^version\s*=\s*"([^"]+)"', manifest, re.MULTILINE)
+        if not version or version[1] != "0.15.0":
+            raise ValueError(f"{crate} 与示例版本 0.15.0 不同，请按项目版本核对 Cargo 依赖。")
+    print("Leptos 0.15.0 目录和版本检查通过。还需在消费项目运行 cargo check。")
+
+def check(root):
     base = ASSETS.parent
     for name in ("SKILL.md","agents/openai.yaml","references/design.md","references/macos.md",
-                 "references/android.md","references/windows-web.md","assets/MacSettings/build.sh",
+                 "references/android.md","references/windows-web.md","references/examples.md","assets/MacSettings/build.sh",
                  "assets/MacSettings/Package.swift","assets/MacSettings/Sources/GlassSettings/GlassSettings.swift"):
         if not (base/name).is_file() or not (base/name).stat().st_size:
             raise ValueError("Skill 缺少必要文件：" + name)
+    for folder, names in {
+        "MacSettings": ("Sources/GlassVisualCheck/main.swift",),
+        "WebSettings": ("Cargo.lock", "Cargo.toml", "src/lib.rs", "build.py", "index.html",
+                        "settings.js", "settings.css", "responsive.js", "tests/visual.mjs",
+                        "tests/package.json", "tests/package-lock.json", "tests/golden/light.png",
+                        "tests/golden/dark.png", "tests/golden/solid.png"),
+    }.items():
+        for name in names:
+            path = ASSETS / folder / name
+            if not path.is_file() or not path.stat().st_size:
+                raise ValueError(f"Skill 缺少必要文件：{folder}/{name}")
+    if root is not None:
+        check_controls(root)
+        return
     if not ARCHIVE.exists():
         print("Skill 文件完整。未缓存上游源码，跳过源码检查。可运行 glass.py setup。")
         return
@@ -230,7 +270,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command",required=True)
     sub.add_parser("setup", help="download and verify pinned upstream sources using Git")
-    sub.add_parser("check", help="validate skill and any existing source cache")
+    verify_cmd = sub.add_parser("check", help="validate skill and any existing source cache")
+    verify_cmd.add_argument("--root", type=Path, help="check the 0.15.0 Leptos source layout instead of the cache")
     find = sub.add_parser("find")
     find.add_argument("platform",choices=list(ROUTES))
     find.add_argument("symbol")
@@ -245,14 +286,19 @@ def main():
         command.add_argument("--root",type=Path,help="existing GlassDesign source tree")
     unpack = sub.add_parser("extract")
     unpack.add_argument("dest", type=Path)
-    unpack.add_argument("--example",action="store_true",help="also create a sibling macOS SwiftPM example")
+    mode = unpack.add_mutually_exclusive_group()
+    mode.add_argument("--example", dest="example", action="store_const", const="MacSettings",
+                      help="also create a sibling macOS SwiftPM example")
+    mode.add_argument("--web-example", dest="example", action="store_const", const="WebSettings",
+                      help="also create a standalone JS/WASM settings example")
+    mode.add_argument("--controls", action="store_true", help="vendor the Leptos library with glass-core")
     args = parser.parse_args()
     if args.command == "check":
-        check()
+        check(args.root)
     elif args.command == "setup":
         setup()
     elif args.command == "extract":
-        extract(args.dest,args.example)
+        extract(args.dest, args.example, args.controls)
     else:
         with source(args.root) as tree:
             if args.command == "find":
